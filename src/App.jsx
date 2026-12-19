@@ -23,6 +23,7 @@ import JobOpenings from './Admin/JobOpenings.jsx'
 import JobDetails from './pages/JobDetails.jsx'
 
 import LearnLms from './pages/LearnLms.jsx'
+import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
 
 export default function App() {
   return <Routes>
@@ -30,17 +31,19 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
     </Route>
-    <Route path="/portal" element={<PortalLayout />}>
-      <Route index element={<Dashboard />} />
-      <Route path="careers" element={<Careers />} />
-      <Route path="applications" element={<Applications />} />
-      <Route path="code-practice" element={<CodingPractice />} />
-      <Route path="performance" element={<Performance />} />
-      <Route path="tests" element={<Tests />} />
-      <Route path="classes" element={<Classes />} />
-      <Route path="mentorship" element={<Mentorship />} />
-      <Route path="lms" element={<LMS />} />
-      <Route path="profile" element={<Profile />} />
+    <Route element={<ProtectedRoute />}>
+      <Route path="/portal" element={<PortalLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="careers" element={<Careers />} />
+        <Route path="applications" element={<Applications />} />
+        <Route path="code-practice" element={<CodingPractice />} />
+        <Route path="performance" element={<Performance />} />
+        <Route path="tests" element={<Tests />} />
+        <Route path="classes" element={<Classes />} />
+        <Route path="mentorship" element={<Mentorship />} />
+        <Route path="lms" element={<LMS />} />
+        <Route path="profile" element={<Profile />} />
+      </Route>
     </Route>
     <Route path="/code-practice/solve" element={<CodePractic />} />
     <Route path="/exam" element={<Exam />} />

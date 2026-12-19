@@ -12,22 +12,20 @@ import {
 } from 'lucide-react'
 
 import Logo from '../components/Logo.jsx'
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? 'http://localhost:5000'
-    : 'https://campushubbythejas-1.onrender.com')
-).replace(/\/+$/, '')
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
+  const { login, register } = useAuth()
 
   const [registering, setRegistering] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [username, setUsername] = useState('')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -38,73 +36,50 @@ export default function Login() {
     setMessage('')
     setSubmitting(true)
 
-    if (!username.trim() || !password || (registering && !email.trim())) {
+    if (!password || (!registering && !email.trim()) ||
+        (registering && (!fullName.trim() || !username.trim() || !email.trim() || !phoneNumber.trim()))) {
       setError(
         registering
-          ? 'Enter a username, email, and password.'
-          : 'Enter a username or email and password.',
+          ? 'Enter all required account details.'
+          : 'Enter your email and password.',
       )
       setSubmitting(false)
       return
     }
 
-    try {
-      const requestBody = registering
-        ? {
-            username: username.trim(),
-            email: email.trim(),
-            password,
-          }
-        : {
-            identifier: username.trim(),
-            password,
-          }
-      const response = await fetch(
-        `${API_BASE_URL}/api/${registering ? 'register' : 'login'}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody),
-        },
-      )
-      let result
-      try {
-        result = await response.json()
-      } catch {
-        throw new Error('The server returned an invalid response.')
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-            (registering
-              ? 'Unable to create account.'
-              : 'Unable to sign in.'),
-        )
-      }
-
-      if (registering) {
-        setRegistering(false)
-        setPassword('')
-        setMessage(result.message || 'Account created. You can sign in now.')
+    if (registering) {
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.')
+        setSubmitting(false)
         return
       }
 
-      if (!result.token || !result.user?.username) {
-        throw new Error('The server returned an invalid login response.')
+      try {
+        await register({
+          fullName: fullName.trim(),
+          username: username.trim(),
+          email: email.trim(),
+          phoneNumber: phoneNumber.trim(),
+          password,
+          confirmPassword,
+        })
+        setRegistering(false)
+        setPassword('')
+        setConfirmPassword('')
+        setMessage('Account created successfully. You can sign in now.')
+      } catch (requestError) {
+        setError(requestError.message)
+      } finally {
+        setSubmitting(false)
       }
+      return
+    }
 
-      localStorage.setItem('campushub-token', result.token)
-      localStorage.setItem('campushub-username', result.user.username)
-      navigate('/portal')
-    } catch (submitError) {
-      setError(
-        submitError instanceof TypeError
-          ? 'Unable to connect to the server. Please try again.'
-          : submitError instanceof Error
-            ? submitError.message
-            : 'Unable to sign in. Please try again.',
-      )
+    try {
+      await login({ email: email.trim(), password })
+      navigate('/portal', { replace: true })
+    } catch (requestError) {
+      setError(requestError.message)
     } finally {
       setSubmitting(false)
     }
@@ -115,6 +90,7 @@ export default function Login() {
     setError('')
     setMessage('')
     setPassword('')
+    setConfirmPassword('')
   }
 
   return (
@@ -165,52 +141,52 @@ export default function Login() {
           <p>
             {registering
               ? 'Choose a username and password to get started.'
-              : 'Sign in with your CampusHub username or email.'}
+              : 'Sign in with your CampusHub email.'}
           </p>
 
           <form onSubmit={handleSubmit}>
-            <label htmlFor="login-username">
-              {registering ? 'Username' : 'Username or email'}
+            {registering && (
+              <>
+                <label htmlFor="login-full-name">
+                  Full name
+                  <span className="input-wrap">
+                    <UserRound size={16} aria-hidden="true" />
+                    <input id="login-full-name" type="text" value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                      placeholder="Enter your full name" maxLength={100} required />
+                  </span>
+                </label>
+                <label htmlFor="login-username">
+                  Username
+                  <span className="input-wrap">
+                    <UserRound size={16} aria-hidden="true" />
+                    <input id="login-username" type="text" autoComplete="username"
+                      value={username} onChange={(event) => setUsername(event.target.value)}
+                      placeholder="Choose a username" minLength={3} maxLength={50}
+                      pattern="[A-Za-z0-9._-]+" required />
+                  </span>
+                </label>
+              </>
+            )}
 
+            <label htmlFor="login-email">
+              Email
               <span className="input-wrap">
                 <UserRound size={16} aria-hidden="true" />
-
-                <input
-                  id="login-username"
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  placeholder={
-                    registering
-                      ? 'Choose a username'
-                      : 'Enter your username or email'
-                  }
-                  minLength={registering ? 3 : undefined}
-                  maxLength={registering ? 30 : 254}
-                  pattern={registering ? '[A-Za-z0-9_]+' : undefined}
-                  required
-                />
+                <input id="login-email" type="email" autoComplete="email"
+                  value={email} onChange={(event) => setEmail(event.target.value)}
+                  placeholder="Enter your email" maxLength={254} required />
               </span>
             </label>
 
             {registering && (
-              <label htmlFor="login-email">
-                Email
-
+              <label htmlFor="login-phone">
+                Phone number
                 <span className="input-wrap">
                   <UserRound size={16} aria-hidden="true" />
-
-                  <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="Enter your email"
-                    maxLength={254}
-                    required
-                  />
+                  <input id="login-phone" type="tel" value={phoneNumber}
+                    onChange={(event) => setPhoneNumber(event.target.value)}
+                    placeholder="Enter your phone number" maxLength={20} required />
                 </span>
               </label>
             )}
@@ -231,10 +207,10 @@ export default function Login() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={
                     registering
-                      ? 'At least 6 characters'
+                      ? 'At least 8 characters'
                       : 'Enter your password'
                   }
-                  minLength={registering ? 6 : undefined}
+                  minLength={registering ? 8 : undefined}
                   maxLength={128}
                   required
                 />
@@ -257,6 +233,26 @@ export default function Login() {
                 </button>
               </span>
             </label>
+
+            {registering && (
+              <label htmlFor="login-confirm-password">
+                Confirm password
+                <span className="input-wrap">
+                  <LockKeyhole size={16} aria-hidden="true" />
+                  <input
+                    id="login-confirm-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Re-enter your password"
+                    minLength={8}
+                    maxLength={128}
+                    required
+                  />
+                </span>
+              </label>
+            )}
 
             {error && (
               <p className="form-error" role="alert">

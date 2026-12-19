@@ -19,12 +19,14 @@ import StatCard from '../components/StatCard.jsx'
 import JobCard from '../components/JobCard.jsx'
 import CourseCard from '../components/CourseCard.jsx'
 import { jobs, courses } from '../data/demoData.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [saved, setSaved] = useState([])
 
-  const username = localStorage.getItem('campushub-username')
+  const username = user?.fullName || user?.username || 'Student'
 
   return (
     <div className="dashboard-page">

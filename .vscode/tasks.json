@@ -15,18 +15,6 @@
 			"isBackground": true,
 			"problemMatcher": [],
 			"group": "build"
-		},
-		{
-			"label": "Start CampusHub API",
-			"type": "shell",
-			"command": "npm",
-			"args": [
-				"--prefix",
-				"src/server",
-				"start"
-			],
-			"isBackground": true,
-			"problemMatcher": []
 		}
 	]
 }

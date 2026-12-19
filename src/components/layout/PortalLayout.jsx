@@ -28,6 +28,7 @@ import {
 
 import Logo from '../Logo.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
 
 const nav = [
   { to: '/portal', label: 'Home', icon: Home, end: true },
@@ -45,11 +46,12 @@ export default function PortalLayout() {
   const [notice, setNotice] = useState(false)
 
   const { dark, toggleTheme } = useTheme()
+  const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
   // Get the logged-in username
-  const username = localStorage.getItem('campushub-username') || 'Student'
+  const username = user?.fullName || user?.username || 'Student'
 
   // Generate avatar initials from username
   const initials = username
@@ -75,7 +77,7 @@ export default function PortalLayout() {
 
   // Log out the current user
   const handleLogout = () => {
-    localStorage.removeItem('campushub-username')
+    logout()
     setNotice(false)
     closeMobileMenu()
     navigate('/login', { replace: true })
