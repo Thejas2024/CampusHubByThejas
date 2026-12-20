@@ -12,7 +12,7 @@ public class CorsConfig implements WebMvcConfigurer {
 
     private final String[] allowedOrigins;
 
-    public CorsConfig(@Value("${FRONTEND_URL:https://campus-hub-by-thejas-ds.vercel.app}") String allowedOrigins) {
+    public CorsConfig(@Value("${FRONTEND_URL:http://localhost:5173,https://campus-hub-by-thejas-ds.vercel.app}") String allowedOrigins) {
         this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())

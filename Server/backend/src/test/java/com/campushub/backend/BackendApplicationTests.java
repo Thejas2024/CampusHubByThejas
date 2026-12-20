@@ -130,4 +130,56 @@ class BackendApplicationTests {
 				.andExpect(status().isUnauthorized());
 	}
 
+	@Test
+	void publicHealthEndpointsAreAccessible() throws Exception {
+		mockMvc.perform(MockMvcRequestBuilders.get("/"))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+						.string("CampusHub Backend is running!"));
+
+		mockMvc.perform(MockMvcRequestBuilders.get("/api/health"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("UP"))
+				.andExpect(jsonPath("$.application").value("CampusHub Backend"));
+	}
+
+	@Test
+	void validTokenAuthenticatesMeAndInvalidTokenIsRejected() throws Exception {
+		mockMvc.perform(post("/api/auth/register")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{
+						  "fullName": "JWT Student",
+						  "username": "jwt.student",
+						  "email": "jwt.student@example.com",
+						  "phoneNumber": "5551234567",
+						  "password": "Password123!",
+						  "confirmPassword": "Password123!"
+						}
+						"""))
+				.andExpect(status().isCreated());
+
+		String token = jwtService.generateToken("jwt.student@example.com");
+
+		mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me")
+				.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.student.email").value("jwt.student@example.com"));
+
+		mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me")
+				.header("Authorization", "Bearer " + token + "tampered"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void corsPreflightAllowsVercelFrontend() throws Exception {
+		mockMvc.perform(MockMvcRequestBuilders.options("/api/auth/login")
+				.header("Origin", "https://campus-hub-by-thejas-ds.vercel.app")
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "Content-Type"))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+						.string("Access-Control-Allow-Origin", "https://campus-hub-by-thejas-ds.vercel.app"));
+	}
+
 }
