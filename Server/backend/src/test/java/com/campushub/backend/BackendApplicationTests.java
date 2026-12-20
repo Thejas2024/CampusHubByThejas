@@ -180,6 +180,14 @@ class BackendApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
 						.string("Access-Control-Allow-Origin", "https://campus-hub-by-thejas-ds.vercel.app"));
+
+		mockMvc.perform(MockMvcRequestBuilders.options("/api/auth/login")
+				.header("Origin", "http://localhost:5173")
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "Authorization,Content-Type"))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+						.string("Access-Control-Allow-Origin", "http://localhost:5173"));
 	}
 
 }
